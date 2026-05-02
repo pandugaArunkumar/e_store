@@ -1,0 +1,22 @@
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.DS_Store
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+instance/
+*.db
+*.sqlite
+node_modules/
+productsDataSet/
+Online_Shop/static/sliderpics/watches jpg_files/
+.git/index.lock
