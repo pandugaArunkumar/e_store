@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <!-- Header -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">📊 Admin Dashboard</h1>
+                    <p class="text-muted">Welcome back! Here's your store overview.</p>
+                </div>
+                <a href="/admin/logout" class="btn btn-outline-danger">🚪 Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="stat-card card border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-2">📦 Products</p>
+                            <h2 class="mb-0">{{ total_products }}</h2>
+                        </div>
+                        <span class="badge bg-primary">Total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-2">⚠️ Low Stock</p>
+                            <h2 class="mb-0 text-warning">{{ low_stock_count }}</h2>
+                        </div>
+                        <span class="badge bg-warning">Alert</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-2">📋 Orders</p>
+                            <h2 class="mb-0">{{ total_orders }}</h2>
+                        </div>
+                        <span class="badge bg-info">Total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="text-muted mb-2">💰 Revenue</p>
+                            <h2 class="mb-0">₹{{ "%.0f"|format(total_revenue) }}</h2>
+                        </div>
+                        <span class="badge bg-success">Today</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h5 class="mb-3">Quick Actions</h5>
+            <div class="d-flex gap-3 flex-wrap">
+                <a href="/admin/products" class="btn btn-success btn-lg">
+                    📦 Manage Products
+                </a>
+                <a href="/admin/add-product" class="btn btn-primary btn-lg">
+                    ➕ Add Product
+                </a>
+                <a href="/products" class="btn btn-info btn-lg">
+                    🛍️ View Store
+                </a>
+                <a href="/admin/users" class="btn btn-secondary btn-lg">
+                    👥 Manage Users
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    {% if low_stock_products %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">⚠️ Low Stock Products (Less than 10 units)</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Current Stock</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in low_stock_products %}
+                                <tr>
+                                    <td><strong>{{ product.name }}</strong></td>
+                                    <td>{{ product.category.name if product.category else 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-danger">{{ product.stock }} units</span>
+                                    </td>
+                                    <td>
+                                        <a href="/admin/edit-product/{{ product.id }}" class="btn btn-sm btn-warning">
+                                            Update Stock
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Recent Orders -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">📋 Recent Orders</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr class="align-middle">
+                                    <td><strong>#{{ order.id }}</strong></td>
+                                    <td>{{ order.user.name if order.user else 'N/A' }}</td>
+                                    <td><strong>₹{{ "%.0f"|format(order.total_amount) }}</strong></td>
+                                    <td>
+                                        <span class="badge {% if order.status == 'Delivered' %}bg-success{% elif order.status == 'Pending' %}bg-warning{% elif order.status == 'Cancelled' %}bg-danger{% else %}bg-info{% endif %}">
+                                            {{ order.status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ order.created_at.strftime('%d %b %Y') }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info m-4">No orders yet</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Summary -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">📊 Store Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Total Users</span>
+                            <strong>{{ total_users }}</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-primary" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Products in Stock</span>
+                            <strong>{{ in_stock_count }} / {{ total_products }}</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" style="width: {{ (in_stock_count / total_products * 100) if total_products > 0 else 0 }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Average Price</span>
+                            <strong>₹{{ "%.0f"|format(avg_price) }}</strong>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="alert alert-light">
+                        <small class="text-muted">Last updated: {{ "now"|strftime('%d %b %Y, %H:%M') }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-card .text-muted {
+        color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    .stat-card h2 {
+        color: white;
+        font-weight: bold;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+</style>
+{% endblock %}

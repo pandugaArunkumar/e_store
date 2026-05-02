@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="error-page text-center py-5">
+    <div class="container">
+        <div class="error-content">
+            <h1 class="display-1 fw-bold text-danger">404</h1>
+            <h2 class="mb-4">Page Not Found</h2>
+            <p class="lead mb-4">Sorry, the page you're looking for doesn't exist or has been moved.</p>
+            
+            <div class="d-flex gap-3 justify-content-center">
+                <a href="/" class="btn btn-primary btn-lg">Go to Home</a>
+                <a href="/products" class="btn btn-outline-primary btn-lg">Browse Products</a>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <img src="https://via.placeholder.com/400x300?text=404+Error" alt="404" class="img-fluid" style="max-width: 400px;">
+        </div>
+    </div>
+</div>
+
+<style>
+    .error-page {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+    }
+</style>
+{% endblock %}

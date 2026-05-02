@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">✏️ Edit Product</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" class="needs-validation">
+
+                        <!-- Product Name -->
+                        <div class="mb-3">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" name="name" class="form-control" value="{{ product.name }}" required>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="4">{{ product.description }}</textarea>
+                        </div>
+
+                        <!-- Price and Discount -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Price (₹) *</label>
+                                    <input type="number" name="price" class="form-control" step="0.01" value="{{ product.price }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Discount Price (₹)</label>
+                                    <input type="number" name="discount_price" class="form-control" step="0.01" value="{{ product.discount_price or '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label class="form-label">Category *</label>
+                            <select name="category_id" class="form-select" required>
+                                <option value="">-- Select Category --</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if cat.id == product.category_id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="mb-3">
+                            <label class="form-label">Gender</label>
+                            <select name="gender" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Men" {% if product.gender == 'Men' %}selected{% endif %}>Men</option>
+                                <option value="Women" {% if product.gender == 'Women' %}selected{% endif %}>Women</option>
+                                <option value="Unisex" {% if product.gender == 'Unisex' %}selected{% endif %}>Unisex</option>
+                            </select>
+                        </div>
+
+                        <!-- Season -->
+                        <div class="mb-3">
+                            <label class="form-label">Season</label>
+                            <select name="season" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="All-Season" {% if product.season == 'All-Season' %}selected{% endif %}>All-Season</option>
+                                <option value="Summer" {% if product.season == 'Summer' %}selected{% endif %}>Summer</option>
+                                <option value="Winter" {% if product.season == 'Winter' %}selected{% endif %}>Winter</option>
+                                <option value="Spring" {% if product.season == 'Spring' %}selected{% endif %}>Spring</option>
+                                <option value="Fall" {% if product.season == 'Fall' %}selected{% endif %}>Fall</option>
+                            </select>
+                        </div>
+
+                        <!-- Stock -->
+                        <div class="mb-3">
+                            <label class="form-label">Stock Quantity *</label>
+                            <input type="number" name="stock" class="form-control" min="0" value="{{ product.stock }}" required>
+                        </div>
+
+                        <!-- Image Upload (optional) -->
+                        <div class="mb-3">
+                            <label class="form-label">Upload New Image (optional)</label>
+                            <input type="file" name="image_file" accept="image/*" class="form-control">
+                        </div>
+
+                        <!-- Image Filename (fallback) -->
+                        <div class="mb-3">
+                            <label class="form-label">Or provide image filename</label>
+                            <input type="text" name="image" class="form-control" value="{{ product.image }}" placeholder="e.g., product.jpg">
+                        </div>
+
+                        <!-- Ratings Info -->
+                        <div class="alert alert-info">
+                            <strong>Rating Information:</strong><br>
+                            Current Rating: <strong>{{ "%.1f"|format(product.rating) if product.rating > 0 else "No ratings yet" }}</strong><br>
+                            Number of Reviews: <strong>{{ product.rating_count }}</strong>
+                        </div>
+
+                        <!-- Variant Management -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold">Product Variants</h6>
+                            <p class="text-muted small">Add sizes/colors for this product. Existing variants listed below.</p>
+
+                            <!-- Existing variants -->
+                            <div class="existing-variants mb-3">
+                                {% for v in product.variants %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <input type="checkbox" name="delete_variant_ids" value="{{ v.id }}"> Remove
+                                    <div class="ms-2">
+                                        <strong>{{ v.size }}</strong> — {{ v.color }} (stock: {{ v.stock or 0 }})
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="text-muted">No variants yet.</div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Add new variants (supports multiple rows) -->
+                            <div id="variantRows">
+                                <div class="variant-row row g-2 align-items-end mb-2">
+                                    <div class="col-md-3">
+                                        <label class="form-label">Size</label>
+                                        <input type="text" name="variant_size[]" class="form-control" placeholder="e.g., M">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Color</label>
+                                        <input type="text" name="variant_color[]" class="form-control" placeholder="e.g., Red">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Stock</label>
+                                        <input type="number" name="variant_stock[]" class="form-control" min="0" value="0">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button type="button" class="btn btn-danger btn-sm remove-variant-row">Remove</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" id="addVariantRow" class="btn btn-outline-primary btn-sm">+ Add Variant Row</button>
+                        </div>
+
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+                            <a href="/admin" class="btn btn-secondary">❌ Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('click', function(e){
+    if(e.target && e.target.id === 'addVariantRow'){
+        const container = document.getElementById('variantRows');
+        const row = document.createElement('div');
+        row.className = 'variant-row row g-2 align-items-end mb-2';
+        row.innerHTML = `
+            <div class="col-md-3">
+                <input type="text" name="variant_size[]" class="form-control" placeholder="e.g., M">
+            </div>
+            <div class="col-md-4">
+                <input type="text" name="variant_color[]" class="form-control" placeholder="e.g., Red">
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="variant_stock[]" class="form-control" min="0" value="0">
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-danger btn-sm remove-variant-row">Remove</button>
+            </div>`;
+        container.appendChild(row);
+    }
+
+    if(e.target && e.target.classList.contains('remove-variant-row')){
+        const row = e.target.closest('.variant-row');
+        if(row) row.remove();
+    }
+});
+</script>
+{% endblock %}

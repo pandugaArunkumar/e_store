@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">➕ Add New Product</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" class="needs-validation">
+
+                        <!-- Product Name -->
+                        <div class="mb-3">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="4"></textarea>
+                        </div>
+
+                        <!-- Price and Discount -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Price (₹) *</label>
+                                    <input type="number" name="price" class="form-control" step="0.01" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Discount Price (₹)</label>
+                                    <input type="number" name="discount_price" class="form-control" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label class="form-label">Category *</label>
+                            <select name="category_id" class="form-select" required>
+                                <option value="">-- Select Category --</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="mb-3">
+                            <label class="form-label">Gender</label>
+                            <select name="gender" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="Men">Men</option>
+                                <option value="Women">Women</option>
+                                <option value="Unisex">Unisex</option>
+                            </select>
+                        </div>
+
+                        <!-- Season -->
+                        <div class="mb-3">
+                            <label class="form-label">Season</label>
+                            <select name="season" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option value="All-Season">All-Season</option>
+                                <option value="Summer">Summer</option>
+                                <option value="Winter">Winter</option>
+                                <option value="Spring">Spring</option>
+                                <option value="Fall">Fall</option>
+                            </select>
+                        </div>
+
+                        <!-- Stock -->
+                        <div class="mb-3">
+                            <label class="form-label">Stock Quantity *</label>
+                            <input type="number" name="stock" class="form-control" min="0" required>
+                        </div>
+
+                        <!-- Image Upload (optional) -->
+                        <div class="mb-3">
+                            <label class="form-label">Upload Image (optional)</label>
+                            <input type="file" name="image_file" accept="image/*" class="form-control">
+                        </div>
+
+                        <!-- Image Filename (fallback) -->
+                        <div class="mb-3">
+                            <label class="form-label">Or provide image filename</label>
+                            <input type="text" name="image" class="form-control" placeholder="e.g., product.jpg">
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary">✅ Add Product</button>
+                            <a href="/admin" class="btn btn-secondary">❌ Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

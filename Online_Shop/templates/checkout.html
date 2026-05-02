@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - E-Store{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Delivery Information -->
+        <div class="col-lg-7">
+            <div class="checkout-card">
+                <div class="checkout-header">
+                    <h4>
+                        <i class="fas fa-truck"></i> Delivery Information
+                    </h4>
+                </div>
+
+                <form method="POST" id="checkoutForm" class="checkout-form">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Full Name</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ current_user.name }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Email Address</label>
+                            <input type="email" class="form-control" 
+                                   value="{{ current_user.email }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Phone Number *</label>
+                            <input type="tel" name="phone" class="form-control" 
+                                   value="{{ current_user.phone or '' }}" required>
+                            <small class="text-muted">Required for delivery</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Pincode *</label>
+                            <input type="text" name="pincode" class="form-control" 
+                                   value="{{ current_user.city or '' }}" placeholder="123456" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">City *</label>
+                            <input type="text" name="city" class="form-control" 
+                                   value="{{ current_user.city or '' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">State *</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ current_user.address or '' }}" placeholder="State Name" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Complete Address *</label>
+                        <textarea name="address" class="form-control" 
+                                  rows="3" required placeholder="Enter your complete delivery address">{{ current_user.address or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Special Instructions (Optional)</label>
+                        <textarea class="form-control" rows="2" 
+                                  placeholder="Ring doorbell, leave at gate, etc..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="fas fa-lock"></i> Proceed to Payment
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-5">
+            <div class="order-summary-checkout">
+                <div class="summary-header">
+                    <h4>
+                        <i class="fas fa-shopping-bag"></i> Order Summary
+                    </h4>
+                </div>
+
+                <!-- Order Items -->
+                <div class="order-items">
+                    {% for item in cart_items %}
+                    <div class="order-item">
+                        <div class="item-image">
+                            {% if item.product.image %}
+                            <img src="{{ image_url(item.product.image) }}" alt="{{ item.product.name }}" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: contain; background: #f5f5f5;">
+                            {% else %}
+                            <div class="placeholder-image-small">
+                                {{ item.product.name | upper | first }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="item-details">
+                            <h6>{{ item.product.name[:30] }}</h6>
+                            <p class="text-muted small">Qty: {{ item.quantity }}</p>
+                            {% if item.size %}
+                            <p class="text-muted small">Size: {{ item.size }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="item-price">
+                            {% if item.product.discount_price %}
+                                <div class="price">{{ format_price_inr(item.product.discount_price * item.quantity) }}</div>
+                                <small><strike>{{ format_price_inr(item.product.price * item.quantity) }}</strike></small>
+                            {% else %}
+                                <div class="price">{{ format_price_inr(item.product.price * item.quantity) }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Price Breakdown -->
+                <div class="price-breakdown">
+                    <div class="breakdown-row">
+                        <span>Subtotal:</span>
+                        <span>{{ format_price_inr(total) }}</span>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Shipping:</span>
+                        <span class="text-success">FREE</span>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Tax (estimated):</span>
+                        <span>{{ format_price_inr(total * 0.0) }}</span>
+                    </div>
+                    <div class="breakdown-row total-row">
+                        <span>Total Amount:</span>
+                        <span>{{ format_price_inr(total) }}</span>
+                    </div>
+                </div>
+
+                <!-- Security Badges -->
+                <div class="security-info">
+                    <div class="badge-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <div>
+                            <strong>Secure Payment</strong>
+                            <p>Encrypted with Stripe</p>
+                        </div>
+                    </div>
+                    <div class="badge-item">
+                        <i class="fas fa-truck"></i>
+                        <div>
+                            <strong>Free Shipping</strong>
+                            <p>All orders</p>
+                        </div>
+                    </div>
+                    <div class="badge-item">
+                        <i class="fas fa-undo"></i>
+                        <div>
+                            <strong>30-Day Returns</strong>
+                            <p>Money-back guarantee</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Methods -->
+                <div class="payment-methods">
+                    <h6 class="mb-3">
+                        <i class="fas fa-credit-card"></i> Accepted Methods
+                    </h6>
+                    <div class="payment-icons">
+                        <span class="payment-method">💳 Visa</span>
+                        <span class="payment-method">💳 Mastercard</span>
+                        <span class="payment-method">💳 AmEx</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .checkout-card {
+        background: white;
+        border: 1px solid #e8e8e8;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+
+    .checkout-header {
+        background: #f8f9fa;
+        padding: 20px 25px;
+        border-bottom: 1px solid #e8e8e8;
+    }
+
+    .checkout-header h4 {
+        margin: 0;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .checkout-form {
+        padding: 25px;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        padding: 10px 15px;
+        transition: all 0.3s;
+    }
+
+    .form-control:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.15);
+    }
+
+    .form-label {
+        margin-bottom: 8px;
+        color: #333;
+        font-size: 14px;
+    }
+
+    .form-control:disabled {
+        background-color: #f5f5f5;
+        color: #666;
+    }
+
+    .order-summary-checkout {
+        background: white;
+        border: 1px solid #e8e8e8;
+        border-radius: 12px;
+        overflow: hidden;
+        position: sticky;
+        top: 20px;
+    }
+
+    .summary-header {
+        background: #f8f9fa;
+        padding: 20px 25px;
+        border-bottom: 1px solid #e8e8e8;
+    }
+
+    .summary-header h4 {
+        margin: 0;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .order-items {
+        padding: 20px 25px;
+        max-height: 400px;
+        overflow-y: auto;
+        border-bottom: 1px solid #e8e8e8;
+    }
+
+    .order-item {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .order-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .item-image {
+        width: 60px;
+        height: 60px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #f5f5f5;
+        flex-shrink: 0;
+    }
+
+    .item-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .placeholder-image-small {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 24px;
+    }
+
+    .item-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .item-details h6 {
+        margin: 0 0 5px 0;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .item-details p {
+        margin: 2px 0;
+    }
+
+    .item-price {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .item-price .price {
+        font-weight: bold;
+        color: #e74c3c;
+        font-size: 14px;
+    }
+
+    .price-breakdown {
+        padding: 20px 25px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e8e8e8;
+    }
+
+    .breakdown-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 14px;
+    }
+
+    .breakdown-row:last-of-type {
+        margin-bottom: 0;
+    }
+
+    .total-row {
+        border-top: 2px solid #ddd;
+        padding-top: 12px;
+        margin-top: 12px;
+        font-weight: 600;
+        font-size: 16px;
+        color: #333;
+    }
+
+    .security-info {
+        padding: 20px 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .badge-item {
+        display: flex;
+        gap: 12px;
+        padding: 10px;
+        background: #f0f7ff;
+        border-radius: 8px;
+        border-left: 4px solid #0d6efd;
+    }
+
+    .badge-item i {
+        font-size: 18px;
+        color: #0d6efd;
+        min-width: 25px;
+    }
+
+    .badge-item strong {
+        display: block;
+        font-size: 13px;
+        color: #333;
+        margin-bottom: 2px;
+    }
+
+    .badge-item p {
+        margin: 0;
+        font-size: 12px;
+        color: #666;
+    }
+
+    .payment-methods {
+        padding: 20px 25px;
+        border-top: 1px solid #e8e8e8;
+    }
+
+    .payment-methods h6 {
+        margin-bottom: 12px;
+        font-size: 13px;
+        color: #333;
+    }
+
+    .payment-icons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .payment-method {
+        background: #f0f0f0;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        color: #666;
+        font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+        .order-summary-checkout {
+            position: static;
+            margin-top: 30px;
+        }
+
+        .btn {
+            font-size: 16px;
+        }
+    }
+</style>
+{% endblock %}

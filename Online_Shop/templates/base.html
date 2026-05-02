@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Online Shop</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Font Awesome (icons used across templates) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+
+/* ORDER CARD */
+.order-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+}
+
+.order-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+}
+
+/* HEADER */
+.order-header-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.order-number {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.order-date {
+    font-size: 13px;
+    color: #888;
+}
+
+/* AMOUNT */
+.order-amount {
+    text-align: center;
+}
+
+.order-amount span {
+    font-size: 12px;
+    color: #999;
+}
+
+.order-amount strong {
+    font-size: 18px;
+    color: #222;
+}
+
+/* STATUS BADGE */
+.badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* PROGRESS BAR */
+.order-progress-bar {
+    display: flex;
+    align-items: center;
+    margin: 25px 0;
+}
+
+.progress-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+}
+
+.progress-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ddd;
+    margin: auto;
+    transition: 0.3s;
+}
+
+.progress-step.active .progress-dot {
+    background: linear-gradient(135deg, #4CAF50, #2ecc71);
+}
+
+.progress-label {
+    font-size: 12px;
+    margin-top: 6px;
+    color: #666;
+}
+
+.progress-line {
+    height: 3px;
+    background: #ddd;
+    flex: 1;
+    margin: 0 5px;
+}
+
+/* ITEMS */
+.order-item-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f9f9f9;
+    padding: 10px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+}
+
+.order-item-image {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #f5f5f5;
+}
+
+.order-item-image img {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.placeholder-order {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #6c63ff, #836fff);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.order-item-info {
+    flex: 1;
+    margin-left: 15px;
+}
+
+.order-item-info strong {
+    font-size: 15px;
+}
+
+.order-item-price {
+    font-weight: 600;
+    color: #333;
+}
+
+/* BUTTON */
+.order-actions {
+    text-align: right;
+    margin-top: 15px;
+}
+
+.order-actions .btn {
+    border-radius: 25px;
+    padding: 6px 20px;
+    font-size: 13px;
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    border: none;
+    transition: 0.3s;
+}
+
+.order-actions .btn:hover {
+    background: linear-gradient(135deg, #0056b3, #004494);
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .order-header-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .order-item-detail {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .order-item-price {
+        margin-top: 8px;
+    }
+
+    .order-actions {
+        text-align: left;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg custom-navbar">
+  <div class="container">
+
+    <!-- LOGO -->
+    <a class="navbar-brand" href="/">Estore.</a>
+
+    <!-- TOGGLER -->
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- MENU -->
+    <div class="collapse navbar-collapse" id="navMenu">
+
+      <!-- CENTER LINKS -->
+      <ul class="navbar-nav mx-auto">
+        <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="/products">Shop</a></li>
+        {% if not (session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin')) %}
+        <li class="nav-item"><a class="nav-link" href="/blog">Blog</a></li>
+        <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+        {% endif %}
+      </ul>
+
+      <!-- RIGHT SIDE -->
+      <div class="d-flex align-items-center gap-3">
+
+        <!-- SEARCH (HIDDEN FOR ADMIN) -->
+        {% if not (session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin')) %}
+        <form class="search-box d-flex gap-2" method="GET" action="/products">
+          <input type="text" name="search" placeholder="Search products">
+          <button type="submit">🔍</button>
+        </form>
+        {% endif %}
+
+        <!-- CART ICON (HIDDEN FOR ADMIN) -->
+        {% if not (session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin')) %}
+        <a href="/cart" class="text-decoration-none cart-icon" title="Shopping Cart">
+          🛒
+        </a>
+        {% endif %}
+
+        <!-- WISHLIST ICON (HIDDEN FOR ADMIN) -->
+        {% if not (session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin')) %}
+        <a href="/wishlist" class="text-decoration-none wishlist-icon" title="Wishlist">
+          ❤️
+        </a>
+        {% endif %}
+
+        {% if current_user.is_authenticated or session.get('is_admin') %}
+        <!-- PROFILE DROPDOWN -->
+        <div class="dropdown">
+          <a class="profile-btn dropdown-toggle"
+             href="#"
+             role="button"
+             data-bs-toggle="dropdown"
+             aria-expanded="false">
+            {% if session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin') %}
+            ⚙️ Admin
+            {% else %}
+            👤 {{ current_user.name }}
+            {% endif %}
+          </a>
+
+          <ul class="dropdown-menu dropdown-menu-end profile-dropdown">
+            {% if session.get('is_admin') or (current_user.is_authenticated and current_user.role == 'admin') %}
+            <!-- ADMIN MENU -->
+            <li>
+              <a class="dropdown-item" href="{{ url_for('admin_dashboard') }}">
+                📊 Dashboard
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('admin_products') }}">
+                📦 Products
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('admin_orders') }}">
+                📋 Orders
+              </a>
+            </li>
+            {% else %}
+            <!-- USER MENU -->
+            <li>
+              <a class="dropdown-item" href="{{ url_for('profile') }}">
+                👤 My Profile
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="{{ url_for('orders') }}">
+                📦 My Orders
+              </a>
+            </li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item logout-item" href="{{ url_for('logout') }}">
+                🚪 Logout
+              </a>
+            </li>
+          </ul>
+        </div>
+        {% else %}
+        <a href="/login" class="btn btn-outline-light btn-sm">Login</a>
+        <a href="/register" class="btn btn-primary btn-sm">Register</a>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container py-3">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<!-- NAVBAR SCROLL EFFECT -->
+<script>
+const navbar = document.querySelector(".custom-navbar");
+
+window.addEventListener("scroll", () => {
+    if (window.scrollY > 60) {
+        navbar.classList.add("nav-scrolled");
+    } else {
+        navbar.classList.remove("nav-scrolled");
+    }
+});
+</script>
+
+<!-- AUTO-DISMISS ALERTS -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        setTimeout(function() {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        }, 3000); // 3 seconds
+    });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header -->
+    <div class="mb-5">
+        <h2 class="fw-bold mb-2">
+            <i class="fas fa-heart"></i> My Wishlist
+        </h2>
+        <p class="text-muted">Your saved items for later</p>
+    </div>
+
+    {% if wishlist_items %}
+    <!-- Stats -->
+    <div class="wishlist-stats mb-4">
+        <div class="stat-box">
+            <span class="stat-number">{{ wishlist_items|length }}</span>
+            <span class="stat-label">Items Saved</span>
+        </div>
+        <div class="stat-box">
+            {% set total_value = wishlist_items|map(attribute='product')|map(attribute='discount_price')|list|length %}
+            {%- set total_value = 0 -%}
+            {%- for item in wishlist_items -%}
+                {%- set item_price = item.product.discount_price or item.product.price -%}
+                {%- set total_value = total_value + item_price -%}
+            {%- endfor -%}
+            <span class="stat-number">{{ format_price_inr(total_value) }}</span>
+            <span class="stat-label">Total Value</span>
+        </div>
+    </div>
+
+    <!-- Wishlist Grid -->
+    <div class="row g-3">
+        {% for item in wishlist_items %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="wishlist-item-card">
+                <!-- Product Image -->
+                <div class="wishlist-image-container">
+                    {% if item.product.image %}
+                    <img src="{{ image_url(item.product.image) }}" alt="{{ item.product.name }}" class="wishlist-image" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: contain; background: #f5f5f5;">
+                    {% else %}
+                    <div class="placeholder-wishlist">
+                        {{ item.product.name | upper | first }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Remove Button Overlay -->
+                    <a href="{{ url_for('remove_from_wishlist', wishlist_id=item.id) }}" class="remove-btn">
+                        <i class="fas fa-trash"></i>
+                    </a>
+
+                    <!-- Discount Badge -->
+                    {% if item.product.discount_price %}
+                    <span class="wishlist-discount">
+                        -{{ ((item.product.price - item.product.discount_price) / item.product.price * 100) | int }}%
+                    </span>
+                    {% endif %}
+
+                    <!-- Stock Badge -->
+                    {% if item.product.stock > 0 %}
+                    <span class="stock-badge-wishlist in-stock">In Stock</span>
+                    {% else %}
+                    <span class="stock-badge-wishlist out-of-stock">Out of Stock</span>
+                    {% endif %}
+                </div>
+
+                <!-- Product Info -->
+                <div class="wishlist-details">
+                    <h6 class="wishlist-product-name">{{ item.product.name[:35] }}</h6>
+
+                    <!-- Category -->
+                    <p class="wishlist-category">{{ item.product.category.name }}</p>
+
+                    <!-- Rating -->
+                    {% if item.product.rating > 0 %}
+                    <div class="wishlist-rating">
+                        <span class="stars-mini">
+                            {% for i in range(item.product.rating | int) %}
+                            <i class="fas fa-star"></i>
+                            {% endfor %}
+                        </span>
+                        <span class="rating-text">{{ "%.1f"|format(item.product.rating) }}</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Price -->
+                    <div class="wishlist-price">
+                        {% if item.product.discount_price %}
+                        <span class="current-price-wishlist">{{ format_price_inr(item.product.discount_price) }}</span>
+                        <span class="original-price-wishlist">{{ format_price_inr(item.product.price) }}</span>
+                        {% else %}
+                        <span class="current-price-wishlist">{{ format_price_inr(item.product.price) }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Added Date -->
+                    <p class="wishlist-date">Added {{ item.added_at.strftime('%d %b %Y') }}</p>
+
+                    <!-- Action Buttons -->
+                    <div class="wishlist-actions">
+                        {% if item.product.stock > 0 %}
+                        <form method="POST" action="{{ url_for('add_to_cart', product_id=item.product.id) }}" style="width: 100%;">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="btn btn-primary btn-sm w-100 mb-2">
+                                <i class="fas fa-shopping-cart"></i> Add to Cart
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-secondary btn-sm w-100 mb-2" disabled>
+                            <i class="fas fa-times-circle"></i> Out of Stock
+                        </button>
+                        {% endif %}
+                        <a href="{{ url_for('product_detail', id=item.product.id) }}" class="btn btn-outline-secondary btn-sm w-100">
+                            <i class="fas fa-eye"></i> View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Continue Shopping -->
+    <div class="text-center mt-5">
+        <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag"></i> Continue Shopping
+        </a>
+    </div>
+
+    {% else %}
+    <!-- Empty Wishlist -->
+    <div class="empty-wishlist">
+        <div class="empty-icon">💔</div>
+        <h3 class="fw-bold mb-3">Your Wishlist is Empty</h3>
+        <p class="text-muted mb-4">Start adding your favorite items to save them for later</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-heart"></i> Explore Products
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+    /* STATS */
+    .wishlist-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+    }
+
+    .stat-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .stat-number {
+        display: block;
+        font-size: 32px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        opacity: 0.9;
+    }
+
+    /* WISHLIST CARD */
+    .wishlist-item-card {
+        background: white;
+        border: 1px solid #e8e8e8;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .wishlist-item-card:hover {
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        transform: translateY(-4px);
+    }
+
+    /* IMAGE CONTAINER */
+    .wishlist-image-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        background: #f5f5f5;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wishlist-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .wishlist-item-card:hover .wishlist-image {
+        transform: scale(1.08);
+    }
+
+    .placeholder-wishlist {
+        font-size: 60px;
+        font-weight: bold;
+        color: white;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* REMOVE BUTTON */
+    .remove-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        opacity: 0;
+        transition: all 0.3s ease;
+        font-size: 16px;
+    }
+
+    .wishlist-item-card:hover .remove-btn {
+        opacity: 1;
+    }
+
+    .remove-btn:hover {
+        background: #dc3545;
+        transform: scale(1.1);
+    }
+
+    /* DISCOUNT BADGE */
+    .wishlist-discount {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: #e74c3c;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        z-index: 1;
+    }
+
+    /* STOCK BADGE */
+    .stock-badge-wishlist {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        color: white;
+        z-index: 1;
+    }
+
+    .stock-badge-wishlist.in-stock {
+        background: #28a745;
+    }
+
+    .stock-badge-wishlist.out-of-stock {
+        background: #6c757d;
+    }
+
+    /* DETAILS */
+    .wishlist-details {
+        padding: 15px;
+    }
+
+    .wishlist-product-name {
+        margin: 0 0 5px 0;
+        line-height: 1.3;
+        font-size: 13px;
+        color: #333;
+        font-weight: 600;
+    }
+
+    .wishlist-category {
+        margin: 0 0 8px 0;
+        font-size: 12px;
+        color: #999;
+    }
+
+    /* RATING */
+    .wishlist-rating {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        font-size: 11px;
+    }
+
+    .stars-mini {
+        color: #ffc107;
+    }
+
+    .rating-text {
+        color: #666;
+    }
+
+    /* PRICE */
+    .wishlist-price {
+        margin-bottom: 8px;
+    }
+
+    .current-price-wishlist {
+        font-weight: bold;
+        color: #e74c3c;
+        font-size: 15px;
+    }
+
+    .original-price-wishlist {
+        text-decoration: line-through;
+        color: #999;
+        margin-left: 6px;
+        font-size: 12px;
+    }
+
+    /* DATE */
+    .wishlist-date {
+        font-size: 11px;
+        color: #999;
+        margin: 0 0 8px 0;
+    }
+
+    /* ACTIONS */
+    .wishlist-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .wishlist-actions .btn {
+        font-size: 11px;
+        padding: 7px 10px;
+    }
+
+    /* EMPTY STATE */
+    .empty-wishlist {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-icon {
+        font-size: 120px;
+        opacity: 0.3;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+        .wishlist-stats {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .col-6 {
+            flex: 0 0 percentage(1/2);
+        }
+    }
+</style>
+{% endblock %}

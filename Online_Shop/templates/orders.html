@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- Header -->
+    <div class="mb-5 text-center">
+        <h2 class="fw-bold">
+            <i class="fas fa-box-open me-2"></i> My Orders
+        </h2>
+        <p class="text-muted">Track, manage and reorder your purchases</p>
+    </div>
+
+    {% if orders %}
+
+    <div class="orders-list">
+
+        {% for order in orders %}
+        <div class="order-card">
+
+            <!-- Header -->
+            <div class="order-header-info">
+                <div>
+                    <div class="order-number">Order #{{ order.id }}</div>
+                    <div class="order-date">
+                        {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                    </div>
+                </div>
+
+                <div class="order-amount">
+                    <small>Total</small>
+                    <h5 class="mb-0">{{ format_price_inr(order.total_amount) }}</h5>
+                </div>
+
+                <div>
+                    <span class="badge 
+                        {% if order.status == 'Delivered' %}bg-success
+                        {% elif order.status == 'Processing' %}bg-warning text-dark
+                        {% elif order.status == 'Shipped' %}bg-info
+                        {% else %}bg-secondary
+                        {% endif %}">
+                        {{ order.status }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            {% set steps = ['Pending', 'Processing', 'Shipped', 'Delivered'] %}
+            {% set current = steps.index(order.status) if order.status in steps else 0 %}
+
+            <div class="order-progress-bar">
+                {% for step in steps %}
+                <div class="progress-step 
+                    {% if steps.index(step) < current %}completed
+                    {% elif steps.index(step) == current %}active
+                    {% endif %}">
+                    
+                    <div class="progress-dot"></div>
+                    <div class="progress-label">{{ step }}</div>
+                </div>
+
+                {% if not loop.last %}
+                <div class="progress-line 
+                    {% if steps.index(step) < current %}filled{% endif %}">
+                </div>
+                {% endif %}
+
+                {% endfor %}
+            </div>
+
+            <!-- Items -->
+            <div class="order-items-container">
+                {% for item in order.items %}
+                <div class="order-item-detail">
+
+                    <div class="order-item-image">
+                        {% if item.product.image %}
+                        <img src="{{ image_url(item.product.image) }}" alt="product" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: contain; background: #f5f5f5;">
+                        {% else %}
+                        <div class="placeholder-order">
+                            {{ item.product.name[0] }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="order-item-info">
+                        <strong>{{ item.product.name }}</strong>
+                        <div class="small text-muted">
+                            Qty: {{ item.quantity }}
+                            {% if item.size %} | Size: {{ item.size }}{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="order-item-price">
+                        {{ format_price_inr(item.price * item.quantity) }}
+                    </div>
+
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Actions -->
+            <div class="order-actions">
+                <a href="{{ url_for('track_order', order_id=order.id) }}" 
+                   class="btn btn-sm btn-primary">
+                    <i class="fas fa-map-marker-alt me-1"></i> Track Order
+                </a>
+            </div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('orders', page=pagination.prev_num) }}">
+                    Previous
+                </a>
+            </li>
+            {% endif %}
+
+            {% for p in range(1, pagination.pages + 1) %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('orders', page=p) }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('orders', page=pagination.next_num) }}">
+                    Next
+                </a>
+            </li>
+            {% endif %}
+
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+
+    <!-- Empty State -->
+    <div class="text-center py-5">
+        <h4>No Orders Yet 😔</h4>
+        <p class="text-muted">Looks like you haven't placed any orders yet</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary mt-3">
+            Start Shopping
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

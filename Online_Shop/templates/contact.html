@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- Contact Hero -->
+<section class="contact-hero py-4 bg-light">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-1">📧 Contact Us</h2>
+        <p class="text-muted mb-0">Have a question or need help? Send us a message and we'll respond within 24 hours.</p>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-xl-10">
+                <div class="card contact-card shadow-sm overflow-hidden">
+                    <div class="row g-0">
+                        <!-- Form -->
+                        <div class="col-md-7 p-4">
+                            <h5 class="fw-bold mb-3">Send us a message</h5>
+                            <form method="POST">
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small">Name</label>
+                                        <input type="text" name="name" class="form-control" placeholder="Your name" required>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <label class="form-label small">Email</label>
+                                        <input type="email" name="email" class="form-control" placeholder="you@email.com" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small">Subject</label>
+                                        <input type="text" name="subject" class="form-control" placeholder="Subject (optional)">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small">Message</label>
+                                        <textarea name="message" class="form-control" rows="5" placeholder="Write your message..." required></textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <button class="btn btn-gradient w-100">Send Message</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Contact Info -->
+                        <div class="col-md-5 bg-primary-light p-4 d-flex flex-column justify-content-center">
+                            <div class="mb-3 text-center">
+                                <h6 class="fw-semibold">Other Ways to Reach Us</h6>
+                                <p class="text-muted small mb-0">We're available on phone, email and social media.</p>
+                            </div>
+
+                            <ul class="list-unstyled contact-list mb-3">
+                                <li class="mb-2"><i class="fa-solid fa-phone me-2"></i> +91 9010755083</li>
+                                <li class="mb-2"><i class="fa-solid fa-envelope me-2"></i> support@estore.com</li>
+                                <li class="mb-2"><i class="fa-solid fa-map-marker-alt me-2"></i> Hyderabad, India</li>
+                            </ul>
+
+                            <div class="mt-auto text-center">
+                                <p class="small text-muted mb-2">Follow us</p>
+                                <div class="d-flex justify-content-center gap-3 social-icons">
+                                    <a href="#" class="text-muted"><i class="fa-brands fa-facebook fa-lg"></i></a>
+                                    <a href="#" class="text-muted"><i class="fa-brands fa-instagram fa-lg"></i></a>
+                                    <a href="#" class="text-muted"><i class="fa-brands fa-twitter fa-lg"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

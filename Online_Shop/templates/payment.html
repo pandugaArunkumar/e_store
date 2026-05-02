@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}Secure Payment - E-Store{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Payment Card -->
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0"><i class="fas fa-lock"></i> Secure Payment</h4>
+                        <img src="https://www.vectorlogo.zone/logos/stripe/stripe-ar21.svg" alt="Stripe" style="height: 30px; filter: brightness(0) invert(1);">
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- Order Details -->
+                    <div class="mb-4">
+                        <h5 class="mb-3"><i class="fas fa-package"></i> Order Details</h5>
+                        <div class="bg-light p-3 rounded">
+                            <div class="row mb-2">
+                                <div class="col-6"><strong>Order ID:</strong></div>
+                                <div class="col-6">#{{ order.id }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-6"><strong>Delivery to:</strong></div>
+                                <div class="col-6">{{ order.delivery_city }}, {{ order.delivery_pincode }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-6"><strong>Order Date:</strong></div>
+                                <div class="col-6">{{ order.created_at.strftime('%d %b %Y') }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6"><strong>Amount:</strong></div>
+                                <div class="col-6"><span class="badge bg-success fs-6">{{ format_price_inr(order.total_amount) }}</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Payment Form -->
+                    <h5 class="mb-3"><i class="fas fa-credit-card"></i> Card Information</h5>
+                    <form id="paymentForm" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Cardholder Name</label>
+                            <input type="text" class="form-control form-control-lg" 
+                                   value="{{ current_user.name }}" disabled>
+                        </div>
+
+                        <!-- Stripe Card Element -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Card Details</label>
+                            <div id="card-element" class="form-control form-control-lg p-3" 
+                                 style="border: 1px solid #dee2e6; border-radius: 8px; background: white;">
+                            </div>
+                            <div id="card-errors" class="text-danger mt-2"></div>
+                        </div>
+
+                        <!-- Test Card Info -->
+                        <div class="alert alert-info mb-3">
+                            <strong><i class="fas fa-info-circle"></i> Testing Mode</strong><br>
+                            <small>Use test card: <code>4242 4242 4242 4242</code> | MM/YY: Any future date | CVC: Any 3 digits</small>
+                        </div>
+
+                        <!-- Security Features -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-shield-alt text-success me-2"></i>
+                                    <span>SSL Encrypted</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    <span>PCI DSS Compliant</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Button -->
+                        <button type="submit" class="btn btn-success btn-lg w-100 mb-3" id="submitBtn">
+                            <i class="fas fa-check-circle me-2"></i> Pay {{ format_price_inr(order.total_amount) }}
+                        </button>
+
+                        <button type="button" class="btn btn-outline-secondary btn-lg w-100" 
+                                onclick="window.history.back()">
+                            <i class="fas fa-arrow-left me-2"></i> Back to Checkout
+                        </button>
+                    </form>
+
+                    <!-- Money Back Guarantee -->
+                    <div class="alert alert-warning mt-4 mb-0">
+                        <i class="fas fa-undo-alt me-2"></i>
+                        <strong>15-Day Money Back Guarantee</strong><br>
+                        <small>Not satisfied? Get a full refund within 15 days, no questions asked.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trust Indicators -->
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <i class="fas fa-truck fa-2x text-primary mb-2"></i>
+                        <h6>Free Shipping</h6>
+                        <small class="text-muted">On all orders</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <i class="fas fa-headset fa-2x text-primary mb-2"></i>
+                        <h6>24/7 Support</h6>
+                        <small class="text-muted">Dedicated support team</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <i class="fas fa-lock fa-2x text-primary mb-2"></i>
+                        <h6>Secure Payment</h6>
+                        <small class="text-muted">Powered by Stripe</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stripe.js Library -->
+<script src="https://js.stripe.com/v3/"></script>
+
+<script>
+    // Initialize Stripe
+    const stripeKey = '{{ stripe_public_key }}';
+    let stripe = null;
+    let elements = null;
+    let cardElement = null;
+    
+    // Check if using valid Stripe key
+    const isValidStripeKey = stripeKey.startsWith('pk_live_') || (stripeKey.startsWith('pk_test_') && !stripeKey.includes('1234'));
+    
+    if (isValidStripeKey) {
+        // Initialize with real Stripe
+        stripe = Stripe(stripeKey);
+        elements = stripe.elements();
+        
+        // Create Card Element
+        cardElement = elements.create('card', {
+            style: {
+                base: {
+                    fontSize: '16px',
+                    fontFamily: '"Trebuchet MS", sans-serif',
+                    color: '#32325d',
+                    '::placeholder': {
+                        color: '#aab7c4'
+                    }
+                },
+                invalid: {
+                    color: '#fa755a',
+                    iconColor: '#fa755a'
+                }
+            }
+        });
+        
+        cardElement.mount('#card-element');
+        
+        // Handle card errors
+        const cardErrors = document.getElementById('card-errors');
+        cardElement.addEventListener('change', function(event) {
+            if (event.error) {
+                cardErrors.textContent = event.error.message;
+            } else {
+                cardErrors.textContent = '';
+            }
+        });
+    } else {
+        // Using test/invalid keys - show demo mode
+        console.log('Using demo Stripe keys - payment will be mocked server-side');
+        const cardElement = document.getElementById('card-element');
+        if (cardElement) {
+            cardElement.innerHTML = '<p style="padding: 10px; color: #28a745;"><strong>✓ Demo Mode Active</strong><br><small>Using test card: 4242 4242 4242 4242 | Any future date | Any CVC</small></p>';
+        }
+    }
+    
+    // Handle form submission
+    document.getElementById('paymentForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+        
+        const cardErrors = document.getElementById('card-errors');
+        
+        if (!isValidStripeKey) {
+            // Demo mode - submit directly
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'stripeToken';
+            input.value = 'tok_demo_' + Date.now();
+            this.appendChild(input);
+            this.submit();
+            return;
+        }
+        
+        // Real mode - use Stripe token
+        const {token, error} = await stripe.createToken(cardElement);
+        
+        if (error) {
+            cardErrors.textContent = error.message;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i> Pay ' + '{{ format_price_inr(order.total_amount) }}';
+        } else {
+            // Create hidden input for token
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'stripeToken';
+            input.value = token.id;
+            this.appendChild(input);
+            
+            // Submit form
+            this.submit();
+        }
+    });
+</script>
+
+<style>
+    #card-element {
+        transition: box-shadow 0.15s ease-in-out;
+    }
+    
+    #card-element.StripeElement--focus {
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+    }
+</style>
+{% endblock %}

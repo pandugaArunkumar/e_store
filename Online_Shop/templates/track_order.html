@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+
+    <!-- HEADER -->
+    <div class="text-center mb-5">
+        <h2 class="fw-bold" style="color: #2c3e50;">
+            🚚 Order Details & Tracking
+        </h2>
+        <p class="text-muted">
+            Order #<span style="color: #667eea; font-weight: 600;">{{ order.id }}</span> • {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }}
+        </p>
+    </div>
+
+    <div class="row">
+
+        <!-- LEFT COLUMN - ORDER DETAILS -->
+        <div class="col-lg-8">
+
+            <!-- DELIVERY ADDRESS -->
+            <div class="card" style="border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                    <i class="fas fa-map-marker-alt" style="font-size: 24px; color: #667eea; margin-right: 12px;"></i>
+                    <h5 class="fw-bold mb-0" style="color: #2c3e50;">Delivery Address</h5>
+                </div>
+                
+                <div style="background: #f8f9fa; padding: 18px; border-radius: 10px; border-left: 5px solid #667eea;">
+                    <p style="margin: 8px 0; color: #2c3e50;"><strong>{{ order.user.name if order.user else 'N/A' }}</strong></p>
+                    <p style="margin: 8px 0; color: #555;">{{ order.delivery_address if order.delivery_address else 'Address not provided' }}</p>
+                    <p style="margin: 8px 0; color: #555;">
+                        <span style="display: inline-block; margin-right: 15px;">
+                            📍 {{ order.delivery_city if order.delivery_city else 'N/A' }}
+                        </span>
+                        <span style="display: inline-block;">
+                            📮 {{ order.delivery_pincode if order.delivery_pincode else 'N/A' }}
+                        </span>
+                    </p>
+                    <p style="margin: 8px 0; color: #555;">
+                        📞 {{ order.delivery_phone if order.delivery_phone else 'Phone not provided' }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- ORDER STATUS TRACKER -->
+            <div class="card" style="border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <h5 class="fw-bold mb-4">Order Status Progress</h5>
+
+                {% set status_steps = {
+                    'Pending': 0,
+                    'Processing': 1,
+                    'Shipped': 2,
+                    'Delivered': 3,
+                    'Cancelled': -1
+                } %}
+                
+                {% set current_index = status_steps.get(order.status, 0) %}
+
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <!-- Step 1: Pending -->
+                    <div style="text-align: center; flex: 1;">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: {% if current_index >= 0 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                            {% if current_index > 0 %}✓{% else %}1{% endif %}
+                        </div>
+                        <small style="font-size: 12px;">Pending</small>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex: 1; height: 3px; background: {% if current_index >= 1 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin-bottom: 20px;"></div>
+
+                    <!-- Step 2: Processing -->
+                    <div style="text-align: center; flex: 1;">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: {% if current_index >= 1 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                            {% if current_index > 1 %}✓{% else %}2{% endif %}
+                        </div>
+                        <small style="font-size: 12px;">Processing</small>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex: 1; height: 3px; background: {% if current_index >= 2 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin-bottom: 20px;"></div>
+
+                    <!-- Step 3: Shipped -->
+                    <div style="text-align: center; flex: 1;">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: {% if current_index >= 2 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                            {% if current_index > 2 %}✓{% else %}3{% endif %}
+                        </div>
+                        <small style="font-size: 12px;">Shipped</small>
+                    </div>
+
+                    <!-- Connector -->
+                    <div style="flex: 1; height: 3px; background: {% if current_index >= 3 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin-bottom: 20px;"></div>
+
+                    <!-- Step 4: Delivered -->
+                    <div style="text-align: center; flex: 1;">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: {% if current_index >= 3 %}#2ecc71{% else %}#bdc3c7{% endif %}; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">
+                            {% if current_index > 3 %}✓{% else %}4{% endif %}
+                        </div>
+                        <small style="font-size: 12px;">Delivered</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ORDER ITEMS -->
+            <div class="card" style="border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                <h5 class="fw-bold mb-4" style="color: #2c3e50;">Order Items</h5>
+
+                {% for item in order.items %}
+                <div style="display: flex; align-items: center; padding: 15px 0; border-bottom: 1px solid #e0e0e0;">
+                    <img src="{{ image_url(item.product.image) }}" style="width: 80px; height: 80px; border-radius: 10px; object-fit: contain; background: #f5f5f5; margin-right: 15px;" loading="lazy" decoding="async">
+
+                    <div style="flex: 1;">
+                        <strong style="color: #2c3e50; display: block; margin-bottom: 5px;">{{ item.product.name }}</strong>
+                        <small style="color: #7f8c8d; display: block;">Quantity: {{ item.quantity }}</small>
+                        {% if item.size %}<small style="color: #7f8c8d; display: block;">Size: {{ item.size }}</small>{% endif %}
+                    </div>
+
+                    <div style="text-align: right;">
+                        <strong style="font-size: 16px; color: #27ae60;">{{ format_price_inr(item.price * item.quantity) }}</strong>
+                        <small style="color: #7f8c8d; display: block;">₹{{ "%.0f"|format(item.price) }} x {{ item.quantity }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN - ORDER SUMMARY -->
+        <div class="col-lg-4">
+
+            <!-- ORDER SUMMARY CARD -->
+            <div class="card" style="border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                <h5 class="fw-bold mb-4" style="color: #2c3e50;">Order Summary</h5>
+
+                <div style="padding: 15px 0; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #555;">Subtotal</span>
+                    <strong style="color: #2c3e50;">{{ format_price_inr(order.total_amount) }}</strong>
+                </div>
+
+                <div style="padding: 15px 0; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #555;">Shipping</span>
+                    <span style="color: #27ae60; font-weight: 600;">FREE</span>
+                </div>
+
+                <div style="padding: 15px 0; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #555;">Tax</span>
+                    <strong style="color: #2c3e50;">₹0</strong>
+                </div>
+
+                <div style="padding: 18px 0; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #ecf0f1 0%, #bdc3c7 100%); padding: 15px; border-radius: 10px;">
+                    <span style="font-weight: 600; color: #2c3e50;">Total Amount</span>
+                    <strong style="font-size: 20px; color: #27ae60;">{{ format_price_inr(order.total_amount) }}</strong>
+                </div>
+
+            </div>
+
+            <!-- STATUS CARD -->
+            <div class="card" style="border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                <h5 class="fw-bold mb-3" style="color: #2c3e50;">Current Status</h5>
+                
+                <div style="padding: 20px; border-radius: 10px; text-align: center;
+                    background: {% if order.status == 'Pending' %}#fff3cd
+                    {% elif order.status == 'Processing' %}#d1ecf1
+                    {% elif order.status == 'Shipped' %}#d4edda
+                    {% elif order.status == 'Delivered' %}#d4edda
+                    {% elif order.status == 'Cancelled' %}#f8d7da
+                    {% else %}#e2e3e5{% endif %};">
+                    
+                    <div style="font-size: 14px; margin-bottom: 8px; color: #555;">
+                        {% if order.status == 'Pending' %}📋 Awaiting Processing
+                        {% elif order.status == 'Processing' %}⚙️ Being Prepared
+                        {% elif order.status == 'Shipped' %}📦 In Transit
+                        {% elif order.status == 'Delivered' %}✅ Delivered
+                        {% elif order.status == 'Cancelled' %}❌ Cancelled
+                        {% else %}❓ Unknown{% endif %}
+                    </div>
+                    
+                    <strong style="font-size: 18px; color: #2c3e50; display: block;">{{ order.status }}</strong>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTON -->
+            <a href="{{ url_for('orders') }}" class="btn btn-lg w-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; color: white; font-weight: 600; border-radius: 10px; padding: 12px 20px; transition: 0.3s;">
+                ← Back to Orders
+            </a>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

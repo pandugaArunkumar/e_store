@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1>📦 Product Management</h1>
+                <a href="/admin/add-product" class="btn btn-success btn-lg">➕ Add New Product</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filter Panel -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <input type="text" name="search" class="form-control" placeholder="Search products..." 
+                                   value="{{ request.args.get('search', '') }}">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="category" class="form-select">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if request.args.get('category') == cat.id|string %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="stock_status" class="form-select">
+                                <option value="">All Stock Status</option>
+                                <option value="in_stock" {% if request.args.get('stock_status') == 'in_stock' %}selected{% endif %}>In Stock</option>
+                                <option value="low_stock" {% if request.args.get('stock_status') == 'low_stock' %}selected{% endif %}>Low Stock</option>
+                                <option value="out_of_stock" {% if request.args.get('stock_status') == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">🔍 Filter</button>
+                            <a href="/admin/products" class="btn btn-secondary w-100 mt-2">Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Alert -->
+    {% if low_stock_count > 0 %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning alert-dismissible fade show">
+                <strong>⚠️ Low Stock Alert:</strong> {{ low_stock_count }} product(s) have stock below 10 units.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Products Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-0">
+                    {% if products %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 5%;">ID</th>
+                                    <th style="width: 25%;">Product Name</th>
+                                    <th style="width: 15%;">Category</th>
+                                    <th style="width: 10%;">Price</th>
+                                    <th style="width: 10%;">Stock</th>
+                                    <th style="width: 10%;">Status</th>
+                                    <th style="width: 25%;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in products %}
+                                <tr>
+                                    <td><strong>#{{ product.id }}</strong></td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ image_url(product.image) if product.image else url_for('static', filename='images/denim.avif') }}" 
+                                                 alt="{{ product.name }}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; margin-right: 10px;">
+                                            <div>
+                                                <div>{{ product.name }}</div>
+                                                <small class="text-muted">{{ product.gender or 'Unisex' }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ product.category.name if product.category else 'N/A' }}</span>
+                                    </td>
+                                    <td>
+                                        {% if product.discount_price %}
+                                        <del class="text-muted" style="font-size: 0.9em;">₹{{ "%.0f"|format(product.price) }}</del>
+                                        <br>
+                                        <strong class="text-danger">₹{{ "%.0f"|format(product.discount_price) }}</strong>
+                                        {% else %}
+                                        <strong>₹{{ "%.0f"|format(product.price) }}</strong>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if product.stock >= 20 %}bg-success{% elif product.stock >= 10 %}bg-warning{% else %}bg-danger{% endif %}">
+                                            {{ product.stock }} units
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if product.stock == 0 %}
+                                        <span class="badge bg-danger">Out of Stock</span>
+                                        {% elif product.stock < 10 %}
+                                        <span class="badge bg-warning">Low Stock</span>
+                                        {% else %}
+                                        <span class="badge bg-success">In Stock</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="/admin/edit-product/{{ product.id }}" class="btn btn-primary" title="Edit">
+                                                ✏️ Edit
+                                            </a>
+                                            <a href="/product/{{ product.id }}" class="btn btn-info" title="View" target="_blank">
+                                                👁️ View
+                                            </a>
+                                            <button class="btn btn-danger" onclick="deleteProduct({{ product.id }}, '{{ product.name }}')" title="Delete">
+                                                🗑️ Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info m-4">
+                        No products found. <a href="/admin/add-product">Add your first product</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Delete Product</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="productName"></strong>?</p>
+                <p class="text-muted">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a id="deleteLink" class="btn btn-danger">Delete Product</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card h5 {
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        opacity: 0.9;
+    }
+
+    .stat-card h2 {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .btn-group-sm .btn {
+        font-size: 0.85rem;
+        padding: 0.3rem 0.6rem;
+    }
+</style>
+
+<script>
+    function deleteProduct(productId, productName) {
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        document.getElementById('productName').textContent = productName;
+        document.getElementById('deleteLink').href = '/admin/delete-product/' + productId;
+        modal.show();
+    }
+</script>
+{% endblock %}
